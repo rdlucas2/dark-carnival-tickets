@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dark Carnival — Hero Ticket Finder</title>
+<style>
+  :root{
+    --bg:#140d22; --bg2:#1d1330; --panel:#241834; --panel2:#2c1f40;
+    --line:#3a2a52; --text:#f3e9ff; --muted:#a995c4; --gold:#d9a441;
+    --shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:"Trebuchet MS",system-ui,Segoe UI,Roboto,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 500px at 50% -150px, #3a1d4a 0%, transparent 60%),
+      linear-gradient(180deg,#160e26 0%, #0e0a1a 100%);
+    min-height:100vh;
+  }
+  header{text-align:center; padding:26px 16px 8px}
+  header h1{
+    margin:0; font-size:30px; letter-spacing:1px;
+    background:linear-gradient(90deg,#c89bff,#fff,#c89bff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 2px 10px rgba(140,90,200,.3);
+  }
+  header .sub{color:var(--muted); font-size:13px; margin-top:4px; letter-spacing:3px; text-transform:uppercase}
+  header .by{color:var(--muted); font-size:12px; margin-top:8px; max-width:760px; margin-left:auto;margin-right:auto;line-height:1.5}
+  .stat{display:inline-block;margin-top:10px;font-size:12px;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  .wrap{max-width:1080px; margin:0 auto; padding:8px 16px 60px}
+
+  .tabs{display:flex; gap:8px; justify-content:center; margin:14px 0 18px; flex-wrap:wrap}
+  .tab{
+    background:var(--panel); border:1px solid var(--line); color:var(--text);
+    padding:9px 18px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:bold;
+  }
+  .tab.active{background:linear-gradient(180deg,#5a3a86,#43275f); border-color:#7a55a8; box-shadow:var(--shadow)}
+
+  .panel{background:rgba(36,24,52,.7); border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:var(--shadow)}
+
+  input[type=text]{
+    width:100%; padding:13px 14px; font-size:16px; border-radius:10px;
+    border:1px solid var(--line); background:#180f29; color:var(--text);
+  }
+  input[type=text]::placeholder{color:#6f5b8a}
+  .filterRow{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .toggle{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
+  .ticket-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .chip{
+    display:flex; align-items:center; gap:7px; padding:6px 12px 6px 8px; border-radius:999px;
+    border:2px solid transparent; cursor:pointer; font-size:13px; font-weight:bold;
+    background:var(--panel2); color:var(--text); opacity:.85;
+  }
+  .chip:hover{opacity:1}
+  .chip.active{opacity:1; box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; margin-top:18px}
+  .hero{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:10px 8px 12px; text-align:center; cursor:pointer; position:relative;
+    transition:transform .08s ease, border-color .12s;
+  }
+  .hero:hover{transform:translateY(-3px); border-color:#7a55a8}
+  .hero img{width:64px;height:36px;object-fit:cover;border-radius:6px;background:#0c0816; display:block;margin:0 auto 8px}
+  .hero .nm{font-size:12px; line-height:1.2; min-height:28px; display:flex; align-items:center; justify-content:center}
+  .hero .tix{display:flex; gap:5px; justify-content:center; margin-top:8px; min-height:24px; flex-wrap:wrap}
+  .hero.pending{opacity:.4}
+  .hero .cnt{position:absolute; top:6px; left:6px; font-size:11px; font-weight:bold; background:#000c; border-radius:6px; padding:1px 6px}
+
+  .empty{color:var(--muted); text-align:center; padding:40px 10px; font-size:15px}
+  .section-h{margin:24px 0 4px; color:var(--gold); font-size:14px; letter-spacing:2px; text-transform:uppercase; border-bottom:1px solid var(--line); padding-bottom:6px}
+
+  .overlay{position:fixed; inset:0; background:rgba(8,5,16,.78); display:none; align-items:center; justify-content:center; padding:18px; z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:linear-gradient(180deg,#2a1c3f,#1d1330); border:1px solid #4a3568; border-radius:16px; max-width:560px; width:100%; max-height:90vh; overflow:auto; box-shadow:var(--shadow)}
+  .modal .mh{display:flex; align-items:center; gap:14px; padding:18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:linear-gradient(180deg,#2a1c3f,#241834)}
+  .modal .mh img{width:84px;height:48px;object-fit:cover;border-radius:8px;background:#0c0816}
+  .modal .mh h2{margin:0; font-size:20px}
+  .modal .mh .x{margin-left:auto; cursor:pointer; font-size:22px; color:var(--muted); background:none;border:none}
+  .modal .mb{padding:18px}
+  .closebar{padding:14px 18px; border-top:1px solid var(--line); display:flex; gap:10px; justify-content:flex-end}
+
+  .trio{display:flex; gap:10px; justify-content:center; margin:6px 0 14px; flex-wrap:wrap}
+  .trio .card{display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 8px; border-radius:10px; min-width:84px; border:1px solid var(--line); background:#180f29}
+  .trio .card .nm{font-size:11px}
+
+  .note{font-size:12px; color:var(--muted); background:#180f29; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px}
+  .note svg{vertical-align:middle}
+  .btn{padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-weight:bold;font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;margin-top:14px;color:var(--muted);font-size:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .count-pill{font-size:11px;color:var(--muted);margin-left:6px}
+  a{color:#c89bff}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎪 Dark Carnival — Hero Ticket Finder</h1>
+  <div class="sub">Midnight Run · Dota 2 Event</div>
+  <div class="by">Each hero earns a fixed set of <b>3 tickets</b>. Win a normal match → all 3; loss → 1 random; turbo win → 2 random. Search a hero to see their trio, or pick a ticket to see who earns it.</div>
+  <div class="stat" id="statPill"></div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-mode="hero">🔍 Find by Hero</button>
+    <button class="tab" data-mode="ticket">🎟️ Browse by Ticket</button>
+  </div>
+
+  <!-- HERO MODE -->
+  <div id="mode-hero">
+    <div class="panel">
+      <input type="text" id="heroSearch" placeholder="Type a hero name… (e.g. Chaos Knight)">
+      <div class="filterRow">
+        <label class="toggle"><input type="checkbox" id="hideePending"> Hide heroes without ticket data</label>
+      </div>
+      <div class="legend" id="legendHero"></div>
+    </div>
+    <div class="grid" id="heroGrid"></div>
+  </div>
+
+  <!-- TICKET MODE -->
+  <div id="mode-ticket" style="display:none">
+    <div class="panel">
+      <div style="color:var(--muted);font-size:13px">Select a ticket type to see every hero that can earn it, grouped by how many they earn per win.</div>
+      <div class="ticket-chips" id="ticketChips"></div>
+    </div>
+    <div id="ticketResults"></div>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mh">
+      <img id="mImg" src="" alt="">
+      <h2 id="mName"></h2>
+      <button class="x" id="mClose">✕</button>
+    </div>
+    <div class="mb" id="mBody"></div>
+    <div class="closebar">
+      <button class="btn" id="mCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== TICKET TYPES ===================== */
+const TICKETS = {
+  fool:        {name:"The Fool",          color:"#2a9d8f", reward:"Pie ability — 5× pies & +1 pie level"},
+  magician:    {name:"The Magician",      color:"#8156c9", reward:"Balloon ability — 5× balloons & +1 level"},
+  priestess:   {name:"The High Priestess",color:"#c1502e", reward:"1× large Candy Sack"},
+  devil:       {name:"The Devil",         color:"#c0392b", reward:"3× of your most-held tickets"},
+  emperor:     {name:"The Emperor",       color:"#7a8b3a", reward:"Your last played hero's tickets"},
+  lovers:      {name:"The Lovers",        color:"#9b3fb0", reward:"2× your least-owned tickets"},
+  strength:    {name:"Strength",          color:"#3f9a4e", reward:"1× event path unlock"},
+  hermit:      {name:"The Hermit",        color:"#3f51b5", reward:"1× small Candy Sack"},
+  star:        {name:"The Star",          color:"#2e86c1", reward:"Firework ability — 5× fireworks & +1 level"},
+  wheel:       {name:"Wheel of Fortune",  color:"#c8962a", reward:"3× Carnival Candyworks re-rolls"},
+  death:       {name:"Death",             color:"#5a5a6e", reward:"3× random tickets"}
+};
+const TICKET_ORDER = ["fool","magician","priestess","devil","emperor","lovers","strength","hermit","star","wheel","death"];
+
+/* ===================== HERO ROSTER (name + Valve CDN slug) ===================== */
+const HEROES = [
+["Abaddon","abaddon"],["Alchemist","alchemist"],["Ancient Apparition","ancient_apparition"],
+["Anti-Mage","antimage"],["Arc Warden","arc_warden"],["Axe","axe"],["Bane","bane"],
+["Batrider","batrider"],["Beastmaster","beastmaster"],["Bloodseeker","bloodseeker"],
+["Bounty Hunter","bounty_hunter"],["Brewmaster","brewmaster"],["Bristleback","bristleback"],
+["Broodmother","broodmother"],["Centaur Warrunner","centaur"],["Chaos Knight","chaos_knight"],
+["Chen","chen"],["Clinkz","clinkz"],["Clockwerk","rattletrap"],["Crystal Maiden","crystal_maiden"],
+["Dark Seer","dark_seer"],["Dark Willow","dark_willow"],["Dawnbreaker","dawnbreaker"],
+["Dazzle","dazzle"],["Death Prophet","death_prophet"],["Disruptor","disruptor"],
+["Doom","doom_bringer"],["Dragon Knight","dragon_knight"],["Drow Ranger","drow_ranger"],
+["Earth Spirit","earth_spirit"],["Earthshaker","earthshaker"],["Elder Titan","elder_titan"],
+["Ember Spirit","ember_spirit"],["Enchantress","enchantress"],["Enigma","enigma"],
+["Faceless Void","faceless_void"],["Grimstroke","grimstroke"],["Gyrocopter","gyrocopter"],
+["Hoodwink","hoodwink"],["Huskar","huskar"],["Invoker","invoker"],["Io","wisp"],
+["Jakiro","jakiro"],["Juggernaut","juggernaut"],["Keeper of the Light","keeper_of_the_light"],
+["Kez","kez"],["Kunkka","kunkka"],["Largo","largo"],["Legion Commander","legion_commander"],["Leshrac","leshrac"],
+["Lich","lich"],["Lifestealer","life_stealer"],["Lina","lina"],["Lion","lion"],
+["Lone Druid","lone_druid"],["Luna","luna"],["Lycan","lycan"],["Magnus","magnataur"],
+["Marci","marci"],["Mars","mars"],["Medusa","medusa"],["Meepo","meepo"],["Mirana","mirana"],
+["Monkey King","monkey_king"],["Morphling","morphling"],["Muerta","muerta"],
+["Naga Siren","naga_siren"],["Nature's Prophet","furion"],["Necrophos","necrolyte"],
+["Night Stalker","night_stalker"],["Nyx Assassin","nyx_assassin"],["Ogre Magi","ogre_magi"],
+["Omniknight","omniknight"],["Oracle","oracle"],["Outworld Destroyer","obsidian_destroyer"],
+["Pangolier","pangolier"],["Phantom Assassin","phantom_assassin"],["Phantom Lancer","phantom_lancer"],
+["Phoenix","phoenix"],["Primal Beast","primal_beast"],["Puck","puck"],["Pudge","pudge"],
+["Pugna","pugna"],["Queen of Pain","queenofpain"],["Razor","razor"],["Riki","riki"],
+["Ringmaster","ringmaster"],["Rubick","rubick"],["Sand King","sand_king"],
+["Shadow Demon","shadow_demon"],["Shadow Fiend","nevermore"],["Shadow Shaman","shadow_shaman"],
+["Silencer","silencer"],["Skywrath Mage","skywrath_mage"],["Slardar","slardar"],["Slark","slark"],
+["Snapfire","snapfire"],["Sniper","sniper"],["Spectre","spectre"],["Spirit Breaker","spirit_breaker"],
+["Storm Spirit","storm_spirit"],["Sven","sven"],["Techies","techies"],
+["Templar Assassin","templar_assassin"],["Terrorblade","terrorblade"],["Tidehunter","tidehunter"],
+["Timbersaw","shredder"],["Tinker","tinker"],["Tiny","tiny"],["Treant Protector","treant"],
+["Troll Warlord","troll_warlord"],["Tusk","tusk"],["Underlord","abyssal_underlord"],
+["Undying","undying"],["Ursa","ursa"],["Vengeful Spirit","vengefulspirit"],
+["Venomancer","venomancer"],["Viper","viper"],["Visage","visage"],["Void Spirit","void_spirit"],
+["Warlock","warlock"],["Weaver","weaver"],["Windranger","windrunner"],["Winter Wyvern","winter_wyvern"],
+["Witch Doctor","witch_doctor"],["Wraith King","skeleton_king"],["Zeus","zuus"]
+];
+
+/* ===================== TICKET DATA (single source of truth) =====================
+   hero slug -> array of 3 tickets (duplicates allowed). */
+const SEED = {
+  "abaddon": ["hermit","hermit","hermit"],
+  "abyssal_underlord": ["devil","devil","emperor"],
+  "alchemist": ["devil","lovers","star"],
+  "ancient_apparition": ["death","death","wheel"],
+  "antimage": ["emperor","priestess","magician"],
+  "arc_warden": ["lovers","lovers","star"],
+  "axe": ["strength","strength","hermit"],
+  "bane": ["death","priestess","priestess"],
+  "batrider": ["lovers","lovers","wheel"],
+  "beastmaster": ["devil","lovers","lovers"],
+  "bloodseeker": ["priestess","magician","wheel"],
+  "bounty_hunter": ["devil","devil","hermit"],
+  "brewmaster": ["lovers","lovers","wheel"],
+  "bristleback": ["devil","strength","strength"],
+  "broodmother": ["hermit","lovers","wheel"],
+  "centaur": ["emperor","strength","strength"],
+  "chaos_knight": ["wheel","wheel","wheel"],
+  "chen": ["emperor","priestess","priestess"],
+  "clinkz": ["death","magician","strength"],
+  "rattletrap": ["hermit","star","star"],
+  "crystal_maiden": ["fool","fool","magician"],
+  "dark_seer": ["hermit","priestess","priestess"],
+  "dark_willow": ["devil","priestess","lovers"],
+  "dawnbreaker": ["fool","star","strength"],
+  "dazzle": ["lovers","lovers","star"],
+  "death_prophet": ["death","star","wheel"],
+  "disruptor": ["fool","star","star"],
+  "doom_bringer": ["devil","devil","devil"],
+  "dragon_knight": ["death","emperor","strength"],
+  "drow_ranger": ["hermit","magician","magician"],
+  "earth_spirit": ["emperor","hermit","hermit"],
+  "earthshaker": ["hermit","strength","strength"],
+  "elder_titan": ["hermit","strength","strength"],
+  "ember_spirit": ["lovers","lovers","magician"],
+  "enchantress": ["fool","fool","star"],
+  "enigma": ["priestess","star","star"],
+  "faceless_void": ["fool","strength","wheel"],
+  "furion": ["priestess","priestess","magician"],
+  "grimstroke": ["devil","devil","lovers"],
+  "gyrocopter": ["fool","star","strength"],
+  "hoodwink": ["fool","lovers","magician"],
+  "huskar": ["devil","hermit","priestess"],
+  "invoker": ["devil","magician","magician"],
+  "wisp": ["fool","fool","fool"],
+  "jakiro": ["lovers","lovers","lovers"],
+  "juggernaut": ["emperor","strength","strength"],
+  "keeper_of_the_light": ["star","star","star"],
+  "kez": ["emperor","strength","strength"],
+  "kunkka": ["emperor","emperor","strength"],
+  "largo": ["priestess","star","star"],
+  "legion_commander": ["death","emperor","emperor"],
+  "leshrac": ["devil","devil","magician"],
+  "lich": ["death","death","magician"],
+  "life_stealer": ["death","devil","devil"],
+  "lina": ["devil","magician","magician"],
+  "lion": ["devil","devil","magician"],
+  "lone_druid": ["hermit","hermit","lovers"],
+  "luna": ["emperor","lovers","lovers"],
+  "lycan": ["strength","strength","wheel"],
+  "magnataur": ["strength","strength","wheel"],
+  "marci": ["hermit","strength","strength"],
+  "mars": ["emperor","emperor","strength"],
+  "medusa": ["death","devil","devil"],
+  "meepo": ["lovers","lovers","magician"],
+  "mirana": ["emperor","lovers","star"],
+  "monkey_king": ["hermit","hermit","magician"],
+  "morphling": ["hermit","wheel","wheel"],
+  "muerta": ["death","death","death"],
+  "naga_siren": ["priestess","lovers","lovers"],
+  "necrolyte": ["death","death","emperor"],
+  "night_stalker": ["emperor","emperor","wheel"],
+  "nyx_assassin": ["hermit","hermit","wheel"],
+  "ogre_magi": ["fool","wheel","wheel"],
+  "omniknight": ["emperor","priestess","priestess"],
+  "oracle": ["priestess","priestess","priestess"],
+  "obsidian_destroyer": ["death","priestess","priestess"],
+  "pangolier": ["devil","wheel","wheel"],
+  "phantom_assassin": ["strength","wheel","wheel"],
+  "phantom_lancer": ["lovers","magician","wheel"],
+  "phoenix": ["death","fool","wheel"],
+  "primal_beast": ["emperor","strength","strength"],
+  "puck": ["fool","fool","magician"],
+  "pudge": ["devil","devil","fool"],
+  "pugna": ["death","magician","star"],
+  "queenofpain": ["devil","devil","priestess"],
+  "razor": ["devil","emperor","emperor"],
+  "riki": ["devil","magician","magician"],
+  "ringmaster": ["death","fool","magician"],
+  "rubick": ["magician","magician","magician"],
+  "sand_king": ["hermit","hermit","star"],
+  "shadow_demon": ["death","devil","devil"],
+  "nevermore": ["death","devil","devil"],
+  "shadow_shaman": ["hermit","priestess","priestess"],
+  "silencer": ["emperor","emperor","magician"],
+  "skywrath_mage": ["lovers","magician","magician"],
+  "slardar": ["priestess","strength","strength"],
+  "slark": ["devil","strength","wheel"],
+  "snapfire": ["fool","lovers","star"],
+  "sniper": ["hermit","hermit","strength"],
+  "spectre": ["magician","strength","strength"],
+  "spirit_breaker": ["strength","wheel","wheel"],
+  "storm_spirit": ["devil","emperor","fool"],
+  "sven": ["strength","strength","strength"],
+  "techies": ["death","fool","fool"],
+  "templar_assassin": ["hermit","priestess","magician"],
+  "terrorblade": ["death","devil","strength"],
+  "tidehunter": ["emperor","hermit","hermit"],
+  "shredder": ["fool","fool","wheel"],
+  "tinker": ["hermit","hermit","star"],
+  "tiny": ["fool","star","star"],
+  "treant": ["devil","hermit","star"],
+  "troll_warlord": ["devil","emperor","strength"],
+  "tusk": ["hermit","hermit","strength"],
+  "undying": ["death","death","hermit"],
+  "ursa": ["emperor","lovers","star"],
+  "vengefulspirit": ["death","emperor","lovers"],
+  "venomancer": ["death","death","wheel"],
+  "viper": ["hermit","hermit","wheel"],
+  "visage": ["death","lovers","lovers"],
+  "void_spirit": ["hermit","priestess","priestess"],
+  "warlock": ["devil","hermit","lovers"],
+  "weaver": ["magician","star","wheel"],
+  "windrunner": ["hermit","star","strength"],
+  "winter_wyvern": ["hermit","star","star"],
+  "witch_doctor": ["death","hermit","star"],
+  "skeleton_king": ["emperor","emperor","emperor"],
+  "zuus": ["devil","fool","fool"]
+};
+
+/* ===================== SETUP ===================== */
+let DATA = SEED;
+const ICON = slug => `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/icons/${slug}.png`;
+const slugToName = Object.fromEntries(HEROES.map(([n,s])=>[s,n]));
+
+/* ===================== TICKET ICON ART (SVG) ===================== */
+function wheelSVG(){
+  const cx=12,cy=16,r=5.2,W='#fff'; let s='';
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${W}" stroke-width="1.5"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="1.8" fill="${W}"/>`;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;
+    s+=`<line x1="${(cx+Math.cos(a)*1.8).toFixed(1)}" y1="${(cy+Math.sin(a)*1.8).toFixed(1)}" x2="${(cx+Math.cos(a)*r).toFixed(1)}" y2="${(cy+Math.sin(a)*r).toFixed(1)}" stroke="${W}" stroke-width="1.1"/>`;
+    s+=`<circle cx="${(cx+Math.cos(a)*6.7).toFixed(1)}" cy="${(cy+Math.sin(a)*6.7).toFixed(1)}" r="1" fill="${W}"/>`;
+  }
+  return s;
+}
+function ticketSymbol(t){
+  const W='#ffffff', c=TICKETS[t].color;
+  switch(t){
+    case 'death':     return `<path d="M8 25V15a4 4 0 0 1 8 0v10Z" fill="${W}"/><path d="M12 13.6v5.4M10 16.2h4" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`;
+    case 'devil':     return `<path d="M12 21C8.5 19.5 6.8 14 7.3 8.5 9.5 10 10.8 12.8 12 15.5 13.2 12.8 14.5 10 16.7 8.5 17.2 14 15.5 19.5 12 21Z" fill="${W}"/>`;
+    case 'emperor':   return `<path d="M6.6 23 7.1 12.6 9.9 16 12 9.8 14.1 16 16.9 12.6 17.4 23Z" fill="${W}"/><rect x="6.8" y="22" width="10.4" height="2.4" rx="0.6" fill="${W}"/>`;
+    case 'fool':      return `<path d="M12 9c-3.8 0-6 2.6-6 6l.8 7 3.2-2.7 2 1.7 2-1.7 3.2 2.7.8-7c0-3.4-2.2-6-6-6Z" fill="${W}"/><circle cx="6.8" cy="22.1" r="1.3" fill="${W}"/><circle cx="17.2" cy="22.1" r="1.3" fill="${W}"/><circle cx="12" cy="7.6" r="1.2" fill="${W}"/>`;
+    case 'hermit':    return `<path d="M12 8.4v1.9" stroke="${W}" stroke-width="1.4" stroke-linecap="round"/><path d="M10 11.1a2 2 0 0 1 4 0" fill="none" stroke="${W}" stroke-width="1.4"/><rect x="8.6" y="11.2" width="6.8" height="11.4" rx="1.4" fill="${W}"/><rect x="10.4" y="14" width="3.2" height="6.6" rx="1" fill="${c}"/>`;
+    case 'lovers':    return `<path d="M12 22.6C5.8 17.6 7 10.8 10.4 11c1.2.1 1.6 1.5 1.6 1.5s.4-1.4 1.6-1.5c3.4-.2 4.6 6.6-1.6 11.6Z" fill="${W}"/>`;
+    case 'magician':  return `<rect x="6" y="19" width="11.5" height="2.3" rx="1.15" transform="rotate(-40 11.5 20.1)" fill="${W}"/><path d="M16.6 7.2 17.5 10.5 20.8 11.4 17.5 12.3 16.6 15.6 15.7 12.3 12.4 11.4 15.7 10.5Z" fill="${W}"/>`;
+    case 'priestess': return `<rect x="8.6" y="10.2" width="6.8" height="11.6" rx="1.2" fill="${W}"/><path d="M8.6 11.6a3.4 1.5 0 0 1 6.8 0M8.6 20.4a3.4 1.5 0 0 0 6.8 0" fill="${c}"/><path d="M10.3 14h3.4M10.3 16.6h3.4" stroke="${c}" stroke-width="1.1" stroke-linecap="round"/>`;
+    case 'star':      return `<path d="M12 6.4 13.8 11.6 19.3 11.8 14.9 15.2 16.5 20.6 12 17.3 7.5 20.6 9.1 15.2 4.7 11.8 10.2 11.6Z" fill="${W}"/>`;
+    case 'strength':  return `<rect x="8" y="15.2" width="8" height="1.8" rx="0.9" fill="${W}"/><rect x="6.4" y="12.9" width="2.5" height="6.4" rx="1" fill="${W}"/><rect x="15.1" y="12.9" width="2.5" height="6.4" rx="1" fill="${W}"/><rect x="4.5" y="14.2" width="1.8" height="3.8" rx="0.8" fill="${W}"/><rect x="17.7" y="14.2" width="1.8" height="3.8" rx="0.8" fill="${W}"/>`;
+    case 'wheel':     return wheelSVG();
+  }
+  return '';
+}
+function tIcon(t,h){
+  const c=TICKETS[t].color, w=Math.round(h*0.72);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 24 32" style="vertical-align:middle;flex:0 0 auto" aria-label="${TICKETS[t].name}"><title>${TICKETS[t].name}</title>`+
+    `<rect x="2" y="2" width="20" height="28" rx="3.5" fill="${c}" stroke="#e9c45c" stroke-width="1.3"/>`+
+    `<rect x="4.4" y="4.4" width="15.2" height="23.2" rx="2.4" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="0.8" stroke-dasharray="1.6 1.7"/>`+
+    `${ticketSymbol(t)}</svg>`;
+}
+
+/* ===================== RENDER HELPERS ===================== */
+function heroCard(name, slug, opts={}){
+  const tix = DATA[slug] || [];
+  const pending = tix.length!==3;
+  const dots = tix.map(t=>tIcon(t,22)).join("");
+  const cnt = opts.count ? `<span class="cnt">${opts.count}×</span>` : "";
+  return `<div class="hero ${pending?'pending':''}" data-slug="${slug}">
+    ${cnt}
+    <img loading="lazy" src="${ICON(slug)}" alt="${name}" onerror="this.style.opacity=.2">
+    <div class="nm">${name}</div>
+    <div class="tix">${dots}</div>
+  </div>`;
+}
+
+/* ===================== HERO MODE ===================== */
+function renderHeroGrid(){
+  const filter = document.getElementById("heroSearch").value.trim().toLowerCase();
+  const hide = document.getElementById("hideePending").checked;
+  let list = HEROES.filter(([n])=>n.toLowerCase().includes(filter));
+  if(hide) list = list.filter(([n,s])=>(DATA[s]||[]).length===3);
+  const g = document.getElementById("heroGrid");
+  g.innerHTML = list.length ? list.map(([n,s])=>heroCard(n,s)).join("") : `<div class="empty">No heroes match.</div>`;
+  g.querySelectorAll(".hero").forEach(el=>el.onclick=()=>openHero(el.dataset.slug));
+}
+function renderLegend(){
+  document.getElementById("legendHero").innerHTML =
+    TICKET_ORDER.map(t=>`<span>${tIcon(t,18)}${TICKETS[t].name}</span>`).join("");
+}
+
+/* ===================== TICKET MODE ===================== */
+let activeTicket=null;
+function renderTicketChips(){
+  const c=document.getElementById("ticketChips");
+  c.innerHTML = TICKET_ORDER.map(t=>`<div class="chip ${activeTicket===t?'active':''}" data-t="${t}">
+    ${tIcon(t,20)}${TICKETS[t].name}</div>`).join("");
+  c.querySelectorAll(".chip").forEach(el=>el.onclick=()=>{activeTicket=el.dataset.t; renderTicketChips(); renderTicketResults();});
+}
+function renderTicketResults(){
+  const box=document.getElementById("ticketResults");
+  if(!activeTicket){ box.innerHTML=`<div class="empty">Pick a ticket above.</div>`; return; }
+  const buckets={3:[],2:[],1:[]};
+  HEROES.forEach(([n,s])=>{
+    const tix=DATA[s]||[];
+    const c=tix.filter(x=>x===activeTicket).length;
+    if(c>0) buckets[c].push([n,s,c]);
+  });
+  const T=TICKETS[activeTicket];
+  let html=`<div class="note" style="margin-top:18px;display:flex;align-items:center;gap:8px">${tIcon(activeTicket,26)}<span><b style="color:${T.color}">${T.name}</b> — reward: ${T.reward}</span></div>`;
+  const labels={3:"Earns 3× (full trio)",2:"Earns 2×",1:"Earns 1×"};
+  let any=false;
+  [3,2,1].forEach(k=>{
+    if(buckets[k].length){
+      any=true;
+      html+=`<div class="section-h">${labels[k]} <span class="count-pill">${buckets[k].length} hero${buckets[k].length>1?'es':''}</span></div>`;
+      html+=`<div class="grid">`+buckets[k].map(([n,s])=>heroCard(n,s,{count:k})).join("")+`</div>`;
+    }
+  });
+  if(!any) html+=`<div class="empty">No heroes recorded for ${T.name} yet.</div>`;
+  box.innerHTML=html;
+  box.querySelectorAll(".hero").forEach(el=>el.onclick=()=>openHero(el.dataset.slug));
+}
+
+/* ===================== MODAL ===================== */
+function openHero(slug){
+  document.getElementById("mImg").src=ICON(slug);
+  document.getElementById("mName").textContent=slugToName[slug];
+  const body=document.getElementById("mBody");
+  const tix=DATA[slug]||[];
+  if(tix.length===3){
+    const counts={}; tix.forEach(t=>counts[t]=(counts[t]||0)+1);
+    const trio=tix.map(t=>`<div class="card">${tIcon(t,48)}<div class="nm">${TICKETS[t].name}</div></div>`).join("");
+    const summary=Object.entries(counts).map(([t,c])=>`${c}× ${TICKETS[t].name}`).join(" · ");
+    body.innerHTML=`<div style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:6px">Earns on a normal-match win:</div>
+      <div class="trio">${trio}</div>
+      <div class="note"><b>Summary:</b> ${summary}<br><span style="color:#8f7aae">Rewards:</span><br>${
+        Object.keys(counts).map(t=>`${tIcon(t,15)} <b style="color:${TICKETS[t].color}">${TICKETS[t].name}</b> — ${TICKETS[t].reward}`).join("<br>")
+      }</div>`;
+  } else {
+    body.innerHTML=`<div class="note">Ticket data for <b>${slugToName[slug]}</b> hasn't been recorded yet.</div>`;
+  }
+  document.getElementById("overlay").classList.add("show");
+}
+function closeModal(){ document.getElementById("overlay").classList.remove("show"); }
+
+/* ===================== WIRING ===================== */
+function setMode(m){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.mode===m));
+  document.getElementById("mode-hero").style.display = m==="hero"?"":"none";
+  document.getElementById("mode-ticket").style.display = m==="ticket"?"":"none";
+  if(m==="ticket") renderTicketChips();
+}
+function updateStat(){
+  const done=HEROES.filter(([n,s])=>(DATA[s]||[]).length===3).length;
+  document.getElementById("statPill").textContent=`${done} / ${HEROES.length} heroes mapped`;
+}
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>setMode(t.dataset.mode));
+document.getElementById("heroSearch").addEventListener("input",renderHeroGrid);
+document.getElementById("hideePending").addEventListener("change",renderHeroGrid);
+document.getElementById("mClose").onclick=closeModal;
+document.getElementById("mCloseBtn").onclick=closeModal;
+document.getElementById("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
+
+/* ===================== INIT ===================== */
+renderLegend();
+renderHeroGrid();
+updateStat();
+</script>
+</body>
+</html>
